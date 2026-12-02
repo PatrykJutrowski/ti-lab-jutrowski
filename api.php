@@ -11,6 +11,8 @@ function odpowiedz(int $kod, array $dane): void {
     exit;
 }
 
+// GET - pobieranie usług
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     $max = $_GET['max'] ?? '';
@@ -20,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $max = filter_var($max, FILTER_VALIDATE_INT);
 
         if ($max === false || $max < 0) {
-            odpowiedz(400, ['blad' => 'Nieprawidlowa cena.']);
+            odpowiedz(400, ['blad' => 'Nieprawidłowa cena.']);
         }
 
         $stmt = $pdo->prepare(
@@ -47,5 +49,72 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     odpowiedz(200, $uslugi);
 }
 
-header('Allow: GET');
+// POST - dodawanie usług
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    session_start();
+
+    if (empty($_SESSION['uzytkownik'])) {
+        odpowiedz(401, [
+            'blad' => 'Musisz się zalogować.'
+        ]);
+    }
+
+    $typ = strtolower(trim(explode(
+        ';', $_SERVER['CONTENT_TYPE'] ?? ''
+    )[0]));
+
+    if ($typ !== 'application/json') {
+        odpowiedz(415, [
+            'blad' => 'Wymagany format JSON.'
+        ]);
+    }
+
+    $dane = json_decode(
+        file_get_contents('php://input'), true
+    );
+
+    if (!is_array($dane)) {
+        odpowiedz(400, [
+            'blad' => 'Nieprawidłowy JSON.'
+        ]);
+    }
+
+    $nazwa = is_string($dane['nazwa'] ?? null)
+        ? trim($dane['nazwa'])
+        : '';
+
+    $cena = $dane['cena'] ?? null;
+
+    if (
+        $nazwa === '' ||
+        mb_strlen($nazwa) > 100 ||
+        !is_int($cena) ||
+        $cena < 1
+    ) {
+        odpowiedz(400, [
+            'blad' => 'Podaj poprawną nazwę i cenę.'
+        ]);
+    }
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO uslugi (nazwa, cena, popularnosc)
+         VALUES (:nazwa, :cena, 0)'
+    );
+
+    $stmt->execute([
+        'nazwa' => $nazwa,
+        'cena' => $cena
+    ]);
+
+    odpowiedz(201, [
+        'id' => (int) $pdo->lastInsertId(),
+        'nazwa' => $nazwa,
+        'cena' => $cena,
+        'popularnosc' => 0
+    ]);
+}
+
+header('Allow: GET, POST');
 odpowiedz(405, ['blad' => 'Metoda niedozwolona.']);

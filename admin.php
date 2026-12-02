@@ -63,6 +63,7 @@ $uslugi = $pdo->query(
         crossorigin="anonymous"
     >
     <link rel="stylesheet" href="admin-style.css">
+<script src="admin.js" defer></script>
 </head>
 <body class="admin-page">
 
@@ -108,7 +109,7 @@ $uslugi = $pdo->query(
                                     <th>Akcja</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="lista-uslug">
                                 <?php foreach ($uslugi as $usluga): ?>
                                     <tr>
                                         <td><?= (int) $usluga['id'] ?></td>
@@ -140,7 +141,8 @@ $uslugi = $pdo->query(
                 <div class="card-body">
                     <h2 class="h4 mb-3">Dodaj usługę</h2>
 
-                    <form method="post">
+                    <p id="admin-status" role="status"></p>
+<form method="post" id="formularz-dodaj">
                         <input type="hidden" name="akcja" value="dodaj">
 
                         <div class="mb-3">
