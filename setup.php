@@ -76,3 +76,27 @@ if ($liczbaKont === 0) {
 }
 
 echo "Baza gotowa.\n";
+
+// LAB 4 - Popularnosc uslug
+$kolumny = $pdo->query('PRAGMA table_info(uslugi)')->fetchAll();
+
+if (!in_array('popularnosc', array_column($kolumny, 'name'))) {
+    $pdo->exec('ALTER TABLE uslugi ADD COLUMN popularnosc INTEGER NOT NULL DEFAULT 0');
+
+    $popularnosc = [
+        'Przegląd roweru' => 45,
+        'Regulacja przerzutek' => 35,
+        'Wymiana dętki' => 30,
+        'Regulacja hamulców' => 20,
+        'Czyszczenie napędu' => 15
+    ];
+
+    $stmt = $pdo->prepare(
+        'UPDATE uslugi SET popularnosc = :p WHERE nazwa = :n'
+    );
+
+    foreach ($popularnosc as $nazwa => $wartosc) {
+        $stmt->execute(['p' => $wartosc, 'n' => $nazwa]);
+    }
+}
+
